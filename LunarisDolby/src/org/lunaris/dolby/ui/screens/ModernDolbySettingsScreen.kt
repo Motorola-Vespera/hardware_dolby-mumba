@@ -76,6 +76,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -276,6 +277,7 @@ private fun HomeConsole(
                 QuickDspDeck(
                     state = state,
                     studioEnabled = studioState.enabled,
+                    studioBlocked = studioState.spatialActive,
                     viewModel = viewModel,
                     onOpenAdvanced = { onOpenTab(2) },
                     onOpenStudio = { onOpenTab(3) },
@@ -701,6 +703,7 @@ private fun EqualizerPreviewCard(
 private fun QuickDspDeck(
     state: DolbyUiState.Success,
     studioEnabled: Boolean,
+    studioBlocked: Boolean,
     viewModel: DolbyViewModel,
     onOpenAdvanced: () -> Unit,
     onOpenStudio: () -> Unit,
@@ -812,6 +815,7 @@ private fun QuickDspDeck(
                 icon = Icons.Rounded.Tune,
                 checked = studioEnabled,
                 onClick = { StudioEngine.update { it.copy(enabled = !it.enabled) } },
+                enabled = !studioBlocked,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -825,6 +829,7 @@ private fun QuickToggleTile(
     checked: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val bg by animateColorAsState(
@@ -840,7 +845,8 @@ private fun QuickToggleTile(
     val shape = RoundedCornerShape(18.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.38f),
+        enabled = enabled,
         shape = shape,
         color = bg,
         contentColor = fg,

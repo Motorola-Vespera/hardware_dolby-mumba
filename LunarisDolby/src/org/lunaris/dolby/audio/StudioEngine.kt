@@ -7,6 +7,8 @@ package org.lunaris.dolby.audio
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.media.AudioManager
+import android.media.Spatializer
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.LoudnessEnhancer
 import android.util.Log
@@ -36,6 +38,7 @@ data class StudioState(
     val loudnessEnabled: Boolean = false,
     val loudnessDb: Float = 6f,
     val available: Boolean = true,
+    val spatialActive: Boolean = false,
 )
 
 object StudioEngine {
@@ -59,21 +62,40 @@ object StudioEngine {
         val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = p
         _state.value = load(p)
-        apply()
+        val spat = runCatching { context.getSystemService(AudioManager::class.java)?.spatializer }.getOrNull()
+        spat?.addOnSpatializerStateChangedListener(
+            context.mainExecutor,
+            object : Spatializer.OnSpatializerStateChangedListener {
+                override fun onSpatializerEnabledChanged(s: Spatializer, enabled: Boolean) =
+                    setSpatialActive(enabled)
+
+                override fun onSpatializerAvailableChanged(s: Spatializer, available: Boolean) {}
+            },
+        )
+        if (spat?.isEnabled == true) setSpatialActive(true) else apply()
+    }
+
+    fun setSpatialActive(active: Boolean) {
+        if (prefs == null || _state.value.spatialActive == active) return
+        update { it.copy(spatialActive = active) }
     }
 
     fun update(transform: (StudioState) -> StudioState) {
-        val next = transform(_state.value)
+        val next = transform(_state.value).let { if (it.spatialActive) it.copy(enabled = false) else it }
         _state.value = next
         prefs?.let { save(it, next) }
         apply()
     }
 
-    fun reset() = update { StudioState(available = it.available) }
+    fun reset() = update { StudioState(available = it.available, spatialActive = it.spatialActive) }
 
     @Synchronized
     private fun apply() {
         val s = _state.value
+        if (s.spatialActive) {
+            release()
+            return
+        }
         try {
             val dp = dynamics ?: createDynamics().also { dynamics = it }
             applyDynamics(dp, s)
