@@ -32,9 +32,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -53,6 +52,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -83,26 +83,11 @@ fun dolbySegmentShape(index: Int, count: Int): RoundedCornerShape {
 }
 
 @Composable
-fun dolbyListShapes(index: Int, count: Int): ListItemShapes {
-    val shape = dolbySegmentShape(index, count)
-    return ListItemDefaults.shapes(
-        shape = shape,
-        selectedShape = shape,
-        pressedShape = RoundedCornerShape(DolbyDimens.OuterCorner),
-        focusedShape = shape,
-        hoveredShape = shape,
-        draggedShape = shape,
-    )
-}
-
-@Composable
 fun dolbyListColors(): ListItemColors {
     val colors = MaterialTheme.colorScheme
-    return ListItemDefaults.segmentedColors(
-        containerColor = colors.surfaceBright,
-        selectedContainerColor = colors.surfaceBright,
-        disabledContainerColor = colors.surfaceBright,
-        supportingContentColor = colors.onSurfaceVariant,
+    return ListItemDefaults.colors(
+        containerColor = Color.Transparent,
+        supportingColor = colors.onSurfaceVariant,
     )
 }
 
@@ -256,50 +241,50 @@ fun DolbySwitchItem(
 ) {
     val haptic = rememberHapticFeedback()
     val scope = rememberCoroutineScope()
-    SegmentedListItem(
+    Surface(
         checked = checked,
         onCheckedChange = {
             scope.launch { haptic.performHaptic(HapticFeedbackHelper.HapticIntensity.CLICK) }
             onCheckedChange(it)
         },
-        shapes = dolbyListShapes(index, count),
         modifier = modifier.fillMaxWidth(),
         enabled = enabled,
-        leadingContent = if (icon != null) {
-            { DolbyIconBadge(icon, active = checked, enabled = enabled) }
-        } else {
-            null
-        },
-        supportingContent = if (!summary.isNullOrEmpty()) {
-            { Text(summary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-        } else {
-            null
-        },
-        trailingContent = {
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = enabled,
-                thumbContent = if (checked) {
-                    {
-                        Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                        )
-                    }
-                } else {
-                    null
-                },
-            )
-        },
-        colors = dolbyListColors(),
-        contentPadding = PaddingValues(
-            horizontal = DolbyDimens.ItemPaddingHorizontal,
-            vertical = DolbyDimens.ItemPaddingVertical,
-        ),
+        shape = dolbySegmentShape(index, count),
+        color = MaterialTheme.colorScheme.surfaceBright,
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        ListItem(
+            headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
+            modifier = Modifier.padding(vertical = DolbyDimens.ItemPaddingVertical / 2),
+            leadingContent = if (icon != null) {
+                { DolbyIconBadge(icon, active = checked, enabled = enabled) }
+            } else {
+                null
+            },
+            supportingContent = if (!summary.isNullOrEmpty()) {
+                { Text(summary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            } else {
+                null
+            },
+            trailingContent = {
+                Switch(
+                    checked = checked,
+                    onCheckedChange = null,
+                    enabled = enabled,
+                    thumbContent = if (checked) {
+                        {
+                            Icon(
+                                Icons.Rounded.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(SwitchDefaults.IconSize),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                )
+            },
+            colors = dolbyListColors(),
+        )
     }
 }
 
@@ -314,32 +299,32 @@ fun DolbyLinkItem(
     icon: ImageVector? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    SegmentedListItem(
+    Surface(
         onClick = onClick,
-        shapes = dolbyListShapes(index, count),
         modifier = modifier.fillMaxWidth(),
-        leadingContent = if (icon != null) {
-            { DolbyIconBadge(icon, active = false) }
-        } else {
-            null
-        },
-        supportingContent = if (summary != null) {
-            { Text(summary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-        } else {
-            null
-        },
-        trailingContent = if (trailing != null) {
-            trailing
-        } else {
-            { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) }
-        },
-        colors = dolbyListColors(),
-        contentPadding = PaddingValues(
-            horizontal = DolbyDimens.ItemPaddingHorizontal,
-            vertical = DolbyDimens.ItemPaddingVertical,
-        ),
+        shape = dolbySegmentShape(index, count),
+        color = MaterialTheme.colorScheme.surfaceBright,
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        ListItem(
+            headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
+            modifier = Modifier.padding(vertical = DolbyDimens.ItemPaddingVertical / 2),
+            leadingContent = if (icon != null) {
+                { DolbyIconBadge(icon, active = false) }
+            } else {
+                null
+            },
+            supportingContent = if (summary != null) {
+                { Text(summary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            } else {
+                null
+            },
+            trailingContent = if (trailing != null) {
+                trailing
+            } else {
+                { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) }
+            },
+            colors = dolbyListColors(),
+        )
     }
 }
 
