@@ -267,6 +267,7 @@
     <string name="studio_enable">Studio effects</string>
     <string name="studio_enable_summary">Global chain applied to all playback</string>
     <string name="studio_unavailable">Not supported by this audio HAL</string>
+    <string name="studio_spatial_conflict">Turn off Spatial Audio to use Studio</string>
     <string name="studio_output">Output</string>
     <string name="studio_preamp">Pre-amp</string>
     <string name="studio_balance">Balance</string>

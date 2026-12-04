@@ -352,6 +352,7 @@ private fun MasterCard(s: StudioState) {
 
     Surface(
         onClick = { if (s.available) StudioEngine.update { it.copy(enabled = !it.enabled) } },
+        enabled = s.available && !s.spatialActive,
         shape = RoundedCornerShape(32.dp),
         color = bg,
         contentColor = fg,
@@ -382,6 +383,7 @@ private fun MasterCard(s: StudioState) {
                 Text(
                     text = when {
                         !s.available -> stringResource(R.string.studio_unavailable)
+                        s.spatialActive -> stringResource(R.string.studio_spatial_conflict)
                         s.enabled -> "$activeCount / 6"
                         else -> stringResource(R.string.studio_enable_summary)
                     },
@@ -391,7 +393,7 @@ private fun MasterCard(s: StudioState) {
             }
             Switch(
                 checked = s.enabled,
-                enabled = s.available,
+                enabled = s.available && !s.spatialActive,
                 onCheckedChange = { c -> StudioEngine.update { it.copy(enabled = c) } },
             )
         }

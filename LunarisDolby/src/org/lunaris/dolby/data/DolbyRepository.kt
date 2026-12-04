@@ -16,6 +16,7 @@ import org.lunaris.dolby.DolbyConstants
 import org.lunaris.dolby.DolbyConstants.DsParam
 import org.lunaris.dolby.R
 import org.lunaris.dolby.audio.DolbyAudioEffect
+import org.lunaris.dolby.audio.StudioEngine
 import org.lunaris.dolby.domain.models.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -1040,6 +1041,7 @@ class DolbyRepository(private val context: Context) : AutoCloseable {
             if (spat.immersiveAudioLevel == Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE) return
             val deviceAttr = resolveSpatializerDeviceAttributes()
             if (enabled) {
+                StudioEngine.setSpatialActive(true)
                 spat.setEnabled(true)
                 if (deviceAttr != null && !spat.isDeviceCompatible(deviceAttr)) {
                     spat.addCompatibleAudioDevice(deviceAttr)
