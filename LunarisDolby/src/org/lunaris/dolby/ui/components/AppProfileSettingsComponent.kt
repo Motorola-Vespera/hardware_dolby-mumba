@@ -104,176 +104,111 @@ fun AppProfileSettingsCard(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    ModernSettingsCard(
+    val count = if (isEnabled) 5 else 3
+    DolbySection(
         title = stringResource(R.string.app_profiles_title),
-        subtitle = stringResource(R.string.app_profiles_desc),
-        icon = Icons.Rounded.Apps,
-        modifier = modifier
+        modifier = modifier,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ModernSettingSwitch(
-                title = stringResource(R.string.app_profiles_auto_switch),
-                subtitle = if (isDeviceStateMemoryEnabled) {
-                    stringResource(R.string.device_state_memory_conflict_summary)
-                } else {
-                    ""
-                },
-                checked = isEnabled,
-                enabled = !isDeviceStateMemoryEnabled,
-                icon = Icons.Rounded.AutoMode,
-                shape = groupedCardShape(first = true, last = !isEnabled),
-                onCheckedChange = { enabled ->
-                    if (enabled && !hasUsageStatsPermission(context)) {
-                        showPermissionDialog = true
+        DolbySwitchItem(
+            title = stringResource(R.string.app_profiles_auto_switch),
+            summary = if (isDeviceStateMemoryEnabled) {
+                stringResource(R.string.device_state_memory_conflict_summary)
+            } else {
+                stringResource(R.string.app_profiles_desc)
+            },
+            checked = isEnabled,
+            enabled = !isDeviceStateMemoryEnabled,
+            icon = Icons.Rounded.AutoMode,
+            index = 0,
+            count = count,
+            onCheckedChange = { enabled ->
+                if (enabled && !hasUsageStatsPermission(context)) {
+                    showPermissionDialog = true
+                } else if (!(enabled && isDeviceStateMemoryEnabled)) {
+                    isEnabled = enabled
+                    prefs.edit().putBoolean("app_profile_monitoring_enabled", enabled).apply()
+                    if (enabled) {
+                        AppProfileMonitorService.startMonitoring(context)
                     } else {
-                        if (enabled && isDeviceStateMemoryEnabled) {
-                            return@ModernSettingSwitch
-                        }
-                        isEnabled = enabled
-                        prefs.edit().putBoolean("app_profile_monitoring_enabled", enabled).apply()
-
-                        if (enabled) {
-                            AppProfileMonitorService.startMonitoring(context)
-                        } else {
-                            AppProfileMonitorService.stopMonitoring(context)
-                        }
-                    }
-                }
-            )
-
-            AnimatedVisibility(
-                visible = isDeviceStateMemoryEnabled,
-                enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
-                    expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
-                exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
-                    shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.WarningAmber,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                        Text(
-                            text = stringResource(R.string.device_state_memory_conflict_summary),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                }
-            }
-
-            AnimatedVisibility(
-                visible = isEnabled,
-                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                    expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
-                exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
-                    shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ModernSettingSwitch(
-                        title = stringResource(R.string.app_profiles_headphone_only),
-                        subtitle = stringResource(R.string.app_profiles_headphone_only_description),
-                        checked = headphoneOnlyMode,
-                        icon = Icons.Rounded.Headphones,
-                        shape = groupedCardShape(first = false, last = false),
-                        onCheckedChange = { enabled ->
-                            headphoneOnlyMode = enabled
-                            prefs.edit().putBoolean("app_profile_headphone_only", enabled).apply()
-                        }
-                    )
-
-                    ModernSettingSwitch(
-                        title = stringResource(R.string.app_profiles_show_toasts),
-                        subtitle = "",
-                        checked = showToasts,
-                        icon = Icons.Rounded.Notifications,
-                        shape = groupedCardShape(first = false, last = true),
-                        onCheckedChange = { show ->
-                            showToasts = show
-                            prefs.edit().putBoolean("app_profile_show_toasts", show).apply()
-                        }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            ModernSettingSwitch(
-                title = stringResource(R.string.device_state_memory_title),
-                subtitle = if (isEnabled) {
-                    stringResource(R.string.app_profile_conflict_summary)
-                } else {
-                    stringResource(R.string.device_state_memory_summary)
-                },
-                checked = isDeviceStateMemoryEnabled,
-                enabled = !isEnabled,
-                icon = Icons.Rounded.Devices,
-                shape = MaterialTheme.shapes.large,
-                onCheckedChange = { enabled ->
-                    if (enabled && isEnabled) {
-                        isEnabled = false
-                        prefs.edit()
-                            .putBoolean("app_profile_monitoring_enabled", false)
-                            .apply()
                         AppProfileMonitorService.stopMonitoring(context)
-                        android.widget.Toast.makeText(
-                            context,
-                            context.getString(R.string.app_profile_conflict_toast),
-                            android.widget.Toast.LENGTH_SHORT
-                        ).show()
                     }
-                    isDeviceStateMemoryEnabled = enabled
-                    prefs.edit()
-                        .putBoolean(DolbyConstants.PREF_DEVICE_STATE_MEMORY, enabled)
-                        .apply()
                 }
-            )
+            }
+        )
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Button(
-                onClick = onManageClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp),
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+        AnimatedVisibility(
+            visible = isEnabled,
+            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(DolbyDimens.ItemGap)) {
+                DolbySwitchItem(
+                    title = stringResource(R.string.app_profiles_headphone_only),
+                    summary = stringResource(R.string.app_profiles_headphone_only_description),
+                    checked = headphoneOnlyMode,
+                    icon = Icons.Rounded.Headphones,
+                    index = 1,
+                    count = count,
+                    onCheckedChange = { enabled ->
+                        headphoneOnlyMode = enabled
+                        prefs.edit().putBoolean("app_profile_headphone_only", enabled).apply()
+                    }
                 )
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Apps,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.app_profiles_manage),
-                    style = MaterialTheme.typography.labelLargeEmphasized
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                DolbySwitchItem(
+                    title = stringResource(R.string.app_profiles_show_toasts),
+                    checked = showToasts,
+                    icon = Icons.Rounded.Notifications,
+                    index = 2,
+                    count = count,
+                    onCheckedChange = { show ->
+                        showToasts = show
+                        prefs.edit().putBoolean("app_profile_show_toasts", show).apply()
+                    }
                 )
             }
         }
+
+        DolbySwitchItem(
+            title = stringResource(R.string.device_state_memory_title),
+            summary = if (isEnabled) {
+                stringResource(R.string.app_profile_conflict_summary)
+            } else {
+                stringResource(R.string.device_state_memory_summary)
+            },
+            checked = isDeviceStateMemoryEnabled,
+            enabled = !isEnabled,
+            icon = Icons.Rounded.Devices,
+            index = count - 2,
+            count = count,
+            onCheckedChange = { enabled ->
+                if (enabled && isEnabled) {
+                    isEnabled = false
+                    prefs.edit()
+                        .putBoolean("app_profile_monitoring_enabled", false)
+                        .apply()
+                    AppProfileMonitorService.stopMonitoring(context)
+                    android.widget.Toast.makeText(
+                        context,
+                        context.getString(R.string.app_profile_conflict_toast),
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+                isDeviceStateMemoryEnabled = enabled
+                prefs.edit()
+                    .putBoolean(DolbyConstants.PREF_DEVICE_STATE_MEMORY, enabled)
+                    .apply()
+            }
+        )
+
+        DolbyLinkItem(
+            title = stringResource(R.string.app_profiles_manage),
+            icon = Icons.Rounded.Apps,
+            index = count - 1,
+            count = count,
+            onClick = onManageClick,
+        )
     }
 
     if (showPermissionDialog) {

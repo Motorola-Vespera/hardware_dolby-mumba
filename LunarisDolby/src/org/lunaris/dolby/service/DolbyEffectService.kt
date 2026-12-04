@@ -5,6 +5,7 @@
 
 package org.lunaris.dolby.service
 
+import org.lunaris.dolby.audio.StudioEngine
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -79,6 +80,8 @@ class DolbyEffectService : Service() {
         } else {
             repository.applySavedState()
         }
+
+        StudioEngine.init(this)
 
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, handler)
         audioManager.registerAudioPlaybackCallback(playbackCallback, handler)

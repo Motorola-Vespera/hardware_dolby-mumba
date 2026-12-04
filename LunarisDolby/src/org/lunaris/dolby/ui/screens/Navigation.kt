@@ -17,8 +17,13 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -71,17 +76,19 @@ fun MainPagerScreen(
 ) {
     val pagerState = rememberPagerState(
         initialPage = 0,
-        pageCount = { 3 }
+        pageCount = { 4 }
     )
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
     var toolbarHeightPx by remember { mutableIntStateOf(0) }
-    val toolbarBottomPadding = with(density) { toolbarHeightPx.toDp() } + 36.dp
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val toolbarBottomPadding = with(density) { toolbarHeightPx.toDp() } + 24.dp
 
     val currentRoute = when (pagerState.targetPage) {
         0 -> "settings"
         1 -> "equalizer"
         2 -> "advanced"
+        3 -> "studio"
         else -> "settings"
     }
 
@@ -91,7 +98,7 @@ fun MainPagerScreen(
         }
     }
 
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Box(Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pagerState,
@@ -100,8 +107,14 @@ fun MainPagerScreen(
                 when (page) {
                     0 -> ModernDolbySettingsScreen(
                         viewModel = dolbyViewModel,
+                        equalizerViewModel = equalizerViewModel,
                         navController = navController,
                         bottomPadding = toolbarBottomPadding,
+                        onOpenTab = { pageIndex ->
+                            coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                pagerState.animateScrollToPage(pageIndex)
+                            }
+                        },
                     )
                     1 -> ModernEqualizerScreen(
                         viewModel = equalizerViewModel,
@@ -113,8 +126,22 @@ fun MainPagerScreen(
                         navController = navController,
                         bottomPadding = toolbarBottomPadding,
                     )
+                    3 -> StudioScreen(bottomPadding = toolbarBottomPadding)
                 }
             }
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(with(density) { toolbarHeightPx.toDp() } + 40.dp + navBarBottom)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0f),
+                            0.3f to MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.97f),
+                            1f to MaterialTheme.colorScheme.surfaceContainer,
+                        )
+                    )
+            )
             FloatingNavToolbar(
                 currentRoute = currentRoute,
                 onNavigate = { route ->
@@ -123,6 +150,7 @@ fun MainPagerScreen(
                             "settings" -> pagerState.animateScrollToPage(0)
                             "equalizer" -> pagerState.animateScrollToPage(1)
                             "advanced" -> pagerState.animateScrollToPage(2)
+                            "studio" -> pagerState.animateScrollToPage(3)
                         }
                     }
                 },
@@ -132,7 +160,7 @@ fun MainPagerScreen(
                         WindowInsets.navigationBars.union(WindowInsets.displayCutout)
                             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                     )
-                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                    .padding(bottom = 16.dp)
                     .onSizeChanged { toolbarHeightPx = it.height },
             )
         }

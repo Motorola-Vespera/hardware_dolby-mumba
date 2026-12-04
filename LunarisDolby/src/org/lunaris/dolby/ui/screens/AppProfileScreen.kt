@@ -52,6 +52,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -66,6 +67,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -83,7 +85,7 @@ import org.lunaris.dolby.R
 import org.lunaris.dolby.data.AppInfo
 import org.lunaris.dolby.domain.models.AppProfileUiState
 import org.lunaris.dolby.ui.components.DolbyPageHeading
-import org.lunaris.dolby.ui.components.DolbyTopAppBar
+import org.lunaris.dolby.ui.components.DolbyLargeTopAppBar
 import org.lunaris.dolby.ui.components.ExpressiveEmptyState
 import org.lunaris.dolby.ui.components.ExpressiveErrorState
 import org.lunaris.dolby.ui.components.ExpressiveLoadingState
@@ -102,20 +104,18 @@ fun AppProfileScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
-    val showTitle by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-    val isScrolled by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8 }
-    }
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var searchQuery by remember { mutableStateOf("") }
     var assignedOnly by remember { mutableStateOf(false) }
     var showClearAllDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            DolbyTopAppBar(
+            DolbyLargeTopAppBar(
                 title = stringResource(R.string.app_profiles_title),
-                showTitle = showTitle || uiState !is AppProfileUiState.Success,
-                scrolled = isScrolled,
+                subtitle = stringResource(R.string.app_profiles_subtitle),
+                scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     FilledTonalIconButton(
                         onClick = { navController.navigateUp() },
@@ -165,7 +165,7 @@ fun AppProfileScreen(
                 }
             )
         },
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
     ) { paddingValues ->
         when (val state = uiState) {
             is AppProfileUiState.Loading -> {
@@ -194,10 +194,9 @@ fun AppProfileScreen(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(paddingValues)
-                        .navigationBarsPadding(),
-                    contentPadding = PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                        .padding(paddingValues),
+                    contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     item(key = "header") {
                         Column(
@@ -206,11 +205,6 @@ fun AppProfileScreen(
                                 .padding(bottom = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(20.dp)
                         ) {
-                            DolbyPageHeading(
-                                title = stringResource(R.string.app_profiles_title),
-                                subtitle = stringResource(R.string.app_profiles_subtitle),
-                            )
-
                             TextField(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
@@ -362,9 +356,9 @@ private fun AppProfileItem(
     val isAssigned = app.assignedProfile >= 0
     val containerColor by animateColorAsState(
         targetValue = if (isAssigned) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
+            MaterialTheme.colorScheme.secondaryContainer
         } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
+            MaterialTheme.colorScheme.surfaceBright
         },
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "app_row_bg"
@@ -392,8 +386,8 @@ private fun AppProfileItem(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 100.dp)
-                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                    .heightIn(min = 76.dp)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
